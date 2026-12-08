@@ -1,14 +1,14 @@
 {
   "category": "General",
-  "changelog": "### Player\n- **End screen, Apple TV style:** when the credits start, the screen turns into what's next, while the credits keep\n  playing in a small window top-left (choose it to go back to the credits; × or Esc/Back leaves the player).\n  - **Episodes:** the next episode's picture (the show's backdrop when the episode's own still is too small to look\n    sharp), the show's logo, S1,",
+  "changelog": "Fixes: Skip Intro no longer gets stuck on screen when you don't press it (its 8-second countdown now follows the video's playback and still holds while paused). KefinTweaks' Watchlist tab opens without a Jellyfin error, and the Home tab no longer stays marked active behind it. Breadcrumbs (Shows / Series / Season) are readable on bright artwork. The player's paused state looks at the playing video. One dot between details on film and show pages.",
   "description": "A black Jellyfin theme that shows artwork backdrops, with an accent colour picker.",
   "guid": "a4fe4b36-2a1d-4909-b78e-69d0816d0add",
   "name": "Crimson Noir",
   "overview": "A black Jellyfin 12 theme with artwork backdrops, an accent colour picker and rebuilt Home, detail, search, watchlist, calendar, requests and player pages. Needs the File Transformation plugin.",
   "owner": "stackinnnn",
   "targetAbi": "12.0.0.0",
-  "timestamp": "2026-11-27T22:39:45.0000000Z",
-  "version": "1.0.3.5",
+  "timestamp": "2026-12-08T12:05:54.0000000Z",
+  "version": "1.0.3.6",
   "status": "Active",
   "autoUpdate": true,
   "assemblies": [
