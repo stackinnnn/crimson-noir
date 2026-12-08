@@ -2652,8 +2652,8 @@ html.cn-ui #kefinTweaks-breadcrumbs-wrapper {
 }
 html.cn-ui #kefinTweaks-breadcrumbs-wrapper .kefinTweaks-breadcrumbs {
     -webkit-backdrop-filter: var(--cn-glass); backdrop-filter: var(--cn-glass);
-    background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 999px; box-sizing: border-box;
-    color: var(--cn-muted); display: inline-block; font-size: 0.85rem; font-weight: 650; height: 50px; line-height: 48px;
+    background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 999px; box-sizing: border-box;
+    color: rgba(255, 255, 255, 0.78); display: inline-block; font-size: 0.85rem; font-weight: 650; height: 50px; line-height: 48px;
     max-width: 100%; overflow: hidden; padding: 0 20px; text-overflow: ellipsis; transition: background-color 240ms ease;
     vertical-align: top; white-space: nowrap;
 }

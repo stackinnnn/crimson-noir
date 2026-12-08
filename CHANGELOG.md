@@ -3,6 +3,22 @@
 What changed in each release of Crimson Noir. Newest first. Install or update from Jellyfin's plugin
 catalog (Dashboard > Plugins > Catalog).
 
+## 1.0.3.6 (8 December 2026)
+### Fixes
+- **One dot between details on film and show pages:** the rating, year, runtime and genre rows showed two dots
+  between each item ("7.3 · · 2025").
+- **Skip Intro no longer gets stuck on screen:** if you didn't press it or move the mouse, the button faded to
+  half but stayed up for the rest of the intro and beyond. Its 8-second countdown is now counted from the video's
+  own playback (still holding while paused), and the button hides when it runs out.
+- **Breadcrumbs readable on bright artwork:** the KefinTweaks breadcrumb pill (Shows / Series / Season) used grey
+  text on a very see-through pill, which got lost on light backdrops such as Brooklyn Nine-Nine's yellow.
+- **Player paused state looks at the playing video:** it took the first video on the page, the same weak spot
+  behind the stuck Skip Intro button.
+- **KefinTweaks Watchlist opens without an error:** Jellyfin's Home tab bar only has Home and Favourites, so
+  opening KefinTweaks' Watchlist tab (from the theme's nav or KefinTweaks' own link) made Jellyfin look for a tab
+  button that doesn't exist and log an error, and the Home tab stayed marked active behind the Watchlist. The
+  theme now gives Jellyfin a hidden button at that position.
+
 ## 1.0.3.5 (27 November 2026)
 ### Player
 - **End screen, Apple TV style:** when the credits start, the screen turns into what's next, while the credits keep
