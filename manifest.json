@@ -10,6 +10,15 @@
     "repositoryUrl": "https://github.com/stackinnnn/crimson-noir",
     "versions": [
       {
+        "version": "1.0.3.7",
+        "changelog": "End screen fixes: Play Next Episode works, the next episode or film opens full screen instead of staying in the corner, the player controls show again after going back to the credits, and the button fills smoothly in step with the video. Home: slideshow pictures change without a jump and the backdrop changes with them, clicking Home repeatedly no longer stretches the page (KefinTweaks 0.5.3), and clicking Home while scrolled down goes back to the top. Watchlist: each row has a Show all button that lays it out as a grid.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/stackinnnn/crimson-noir/releases/download/1.0.3.7/Jellyfin.Plugin.CrimsonNoir_12.0.0.zip",
+        "checksum": "200244B184160FBA8F76C8F4811275FB",
+        "timestamp": "2026-12-16T14:39:15.0000000Z",
+        "dependencies": []
+      },
+      {
         "version": "1.0.3.6",
         "changelog": "Fixes: Skip Intro no longer gets stuck on screen when you don't press it (its 8-second countdown now follows the video's playback and still holds while paused). KefinTweaks' Watchlist tab opens without a Jellyfin error, and the Home tab no longer stays marked active behind it. Breadcrumbs (Shows / Series / Season) are readable on bright artwork. The player's paused state looks at the playing video. One dot between details on film and show pages.",
         "targetAbi": "12.0.0.0",
