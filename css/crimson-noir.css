@@ -1909,7 +1909,8 @@ html.cn-ui:has(#moviesPage:not(.hide), #tvshowsPage:not(.hide)) .MuiToolbar-root
 .cn-wlp-row-head { align-items: center; display: flex; gap: 16px; margin-bottom: 12px; padding: 0 var(--cn-gutter, 3.5vw); }
 .cn-wlp-row-head h2 { align-items: baseline; color: #fff; display: flex; flex-wrap: wrap; font-size: 19px; font-weight: 800; gap: 4px 10px; letter-spacing: -0.01em; margin: 0; }
 .cn-wlp-row-head h2 span { color: var(--cn-muted); font-size: 13px; font-weight: 600; letter-spacing: 0; }
-.cn-wlp-arrows { display: flex; gap: 6px; margin-left: auto; }
+.cn-wlp-row-end { align-items: center; display: flex; flex: 0 0 auto; gap: 12px; margin-left: auto; }
+.cn-wlp-arrows { display: flex; gap: 6px; }
 .cn-wlp-arrow { align-items: center; background: var(--cn-card); border: 0; border-radius: 50%; color: #fff; cursor: pointer; display: inline-flex; height: 34px; justify-content: center; padding: 0; transition: background-color 160ms ease, opacity 160ms ease; width: 34px; }
 .cn-wlp-arrow svg { height: 16px; width: 16px; }
 .cn-wlp-arrow.is-prev svg { transform: rotate(180deg); }
@@ -2197,7 +2198,7 @@ html.cn-ui:is(.cn-hero-on, .cn-details-on, .cn-no-backdrops) .backdropContainer 
 
 
 /* Home: theme-drawn backdrop behind the rows */
-.cn-home-bd { background: #000 center 20% / cover no-repeat; inset: 0; opacity: 0; pointer-events: none; position: fixed; transition: opacity 450ms ease; z-index: -1; }
+.cn-home-bd { background: #000 center 20% / cover no-repeat; inset: 0; opacity: 0; pointer-events: none; position: fixed; transition: opacity 1.1s ease; z-index: -1; }
 .cn-home-bd::after { background: linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.55) 24%, rgba(0, 0, 0, 0.86) 46%, #000 70%), linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0%, transparent 45%); content: ''; inset: 0; position: absolute; }
 .cn-home-bd.is-on { opacity: 1; }
 html.cn-ui.cn-home-bd-on .backgroundContainer:not(#cn-none) { background: transparent !important; }
@@ -3160,9 +3161,16 @@ html.cn-ui .je-more-info-modal .modal-refresh { right: 72px; top: 16px; }
 }
 html.cn-ui .je-more-info-modal .year { color: rgba(255, 255, 255, 0.72); text-shadow: 0 2px 16px rgba(0, 0, 0, 0.5); }
 
-/* Slideshow crossfade without a dip: the outgoing slide stays fully shown underneath while the incoming one
-   fades in over it, then disappears (both fading at once let the black show through mid-change) */
-.cn-slide:not([data-active="true"]) { transition: opacity 0s linear 1.1s, visibility 0s linear 1.1s; }
+/* Slideshow crossfade without a dip: both slides fade over the same time and their light is added together, so the
+   picture keeps full strength throughout. (Keeping the old slide fully shown underneath instead let it show
+   through the new one's see-through bottom edge, then vanish in one go.) */
+.cn-hero { isolation: isolate; }
+.cn-slide { mix-blend-mode: plus-lighter; }
+.cn-slide:not([data-active="true"]) { transition: opacity 1.1s ease, visibility 0s linear 1.1s; }
+@media (prefers-reduced-motion: reduce) { .cn-slide:not([data-active="true"]) { transition: none; } }
+/* KefinTweaks 0.5.3 adds another empty marker to Home each time Home is clicked, and the gap between rows made each
+   one push the page down. Only the first is needed. */
+#kefin-home-screen-sentinel ~ #kefin-home-screen-sentinel { display: none !important; }
 html.cn-vt :is(.cn-dh-back, .cn-dh-panel, .cn-shelf-back img) { transition: none !important; }
 /* Discover on narrow windows: networks, studios and genres behind "More filters" so titles start on screen */
 .cn-dfilters { display: none; }
@@ -3342,6 +3350,17 @@ html.cn-ui .alphaPicker-fixed-right .MuiToggleButton-root:focus-visible { outlin
 .cn-wlp-sort select option { background: var(--cn-card); color: #fff; }
 .cn-wlp-chip:focus-visible, .cn-wlp-sort select:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .cn-wlp-track > .cn-wlp-note { color: var(--cn-muted); margin: 24px 0; }
+/* "Show all": the row becomes a grid of every card */
+.cn-wlp-all { white-space: nowrap; }
+.cn-wlp-row.is-open .cn-wlp-arrows { display: none; }
+.cn-wlp-row.is-open .cn-wlp-track { display: grid; gap: 22px 14px; grid-template-columns: repeat(auto-fill, minmax(clamp(132px, 10.4vw, 240px), 1fr)); overflow: visible; }
+.cn-wlp-row.is-open .cn-wlp-track:has(> .is-wide) { grid-template-columns: repeat(auto-fill, minmax(clamp(260px, 23vw, 520px), 1fr)); }
+.cn-wlp-row.is-open .cn-wlp-card { min-width: 0; width: auto; }
+.cn-wlp-row.is-open .cn-wlp-note { grid-column: 1 / -1; }
+@media (max-width: 860px) {
+  .cn-wlp-row-head { flex-wrap: wrap; gap: 8px 12px; }
+  .cn-wlp-row.is-open .cn-wlp-track:not(:has(> .is-wide)) { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+}
 /* Movies / Shows: Jellyfin's own Sort button (A–Z icon) duplicates the theme's "Name, A–Z" label, so it's hidden
    from view. It stays in the page, 1px and invisible, because the label opens Jellyfin's sort menu through it. */
 html.cn-ui body:has(.cn-lib-tools) .MuiButtonGroup-root > button[title="Sort"] { border: 0 !important; height: 1px !important; margin: 0 !important; min-width: 0 !important; opacity: 0; overflow: hidden; padding: 0 !important; pointer-events: none; position: absolute !important; right: 0; top: 100%; width: 1px !important; }
@@ -3547,16 +3566,16 @@ html.cn-end-mini:not(.cn-mpv) .videoPlayerContainer:not(.hide) video { height: 1
 .cn-end-play > *, .cn-end-more > * { position: relative; }
 .cn-end-play svg, .cn-end-more svg { fill: currentColor; height: 20px; width: 20px; }
 /* the button fills left to right as Jellyfin's Up Next countdown runs */
-.cn-end-play::before { background: rgba(255, 255, 255, 0.2); content: ""; inset: 0; position: absolute; transform: scaleX(var(--cn-end-p, 0)); transform-origin: left; transition: transform 500ms linear; }
+.cn-end-play::before { background: currentColor; content: ""; inset: 0; opacity: 0.2; position: absolute; transform: translateX(-100%); }
 .cn-end-play:hover, .cn-end-play:focus-visible, .cn-end-more:hover, .cn-end-more:focus-visible { background: #fff; color: #000; }
-.cn-end-play:hover::before, .cn-end-play:focus-visible::before { background: rgba(0, 0, 0, 0.12); }
+.cn-end-play:hover::before, .cn-end-play:focus-visible::before { opacity: 0.12; }
 @media (max-width: 700px) {
     html.cn-end-on { --cn-end-w: 46vw; }
     .cn-end-play { min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
     html.cn-end-mini:not(.cn-mpv) .videoPlayerContainer:not(.hide) { animation: none !important; }
-    .cn-end-art, .cn-end-bg, .cn-end-ui, .cn-end-play::before { transition: none; }
+    .cn-end-art, .cn-end-bg, .cn-end-ui { transition: none; }
 }
 
 /* End screen, films: the suggested film's trailer behind everything. Sized to cover the screen at 16:9 (so
@@ -3575,7 +3594,10 @@ html.cn-end-mini:not(.cn-mpv) .videoPlayerContainer:not(.hide) video { height: 1
 /* Jellyfin's own player controls (transport buttons, top bar, Skip Outro pill, Up Next card) wake on mouse move
    and would sit on top of the end screen; the end screen has its own controls. Hidden, not removed: Play Next
    Episode still presses the Up Next card's Start Now. */
-html.cn-end-on #videoOsdPage:not(.hide) .videoOsdBottom, html.cn-end-on #videoOsdPage:not(.hide) .osdHeader, html.cn-end-on #videoOsdPage:not(.hide) .upNextDialog, html.cn-end-on .skip-button, html.cn-end-on .skip-button-container, html.cn-end-on .skinHeader, html.cn-end-on #videoOsdPage:not(.hide) .cn-osd-logo { opacity: 0 !important; pointer-events: none !important; visibility: hidden !important; }
+html.cn-end-on #videoOsdPage:not(.hide) .videoOsdBottom, html.cn-end-on #videoOsdPage:not(.hide) .osdHeader, html.cn-end-on .skip-button, html.cn-end-on .skip-button-container, html.cn-end-on .skinHeader, html.cn-end-on #videoOsdPage:not(.hide) .cn-osd-logo { opacity: 0 !important; pointer-events: none !important; visibility: hidden !important; }
+/* The Up Next card must keep its own opacity: Jellyfin waits for its fade-out to finish before it plays the next
+   episode or lets the player controls show again, and a forced opacity means that fade never happens. */
+html.cn-end-on #videoOsdPage:not(.hide) .upNextDialog { pointer-events: none !important; visibility: hidden !important; }
 
 /* ---- Calendar, consistent with Requests / Search / Discover ----
    Lifted by Jellyfin's app-bar offset (--cn-cal-lift, measured by the script) so the featured picture runs up

@@ -351,6 +351,7 @@
       load((current + 1) % slides.length);
       slides.forEach((slide, i) => { slide.dataset.active = String(i === current); });
       elapsed = 0;
+      document.dispatchEvent(new CustomEvent('cn-slide-change')); // the backdrop behind the rows changes with it
     }
 
     function button(className, name, label, onClick) {
@@ -689,6 +690,15 @@
     }).catch((error) => console.warn('[Crimson Noir] Could not load libraries:', error));
     return state;
   }
+
+  // Home while already on Home: the link goes nowhere, so it takes you back to the top instead. Also covers
+  // KefinTweaks' own Home button on the left edge, unless it is switching back from Discover. Capture phase, so
+  // it sees which one was active before KefinTweaks reacts to the click.
+  document.addEventListener('click', (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !isHome() || !event.target.closest) return;
+    if (!event.target.closest('.cn-nav [data-cn-nav="home"], .kefin-home-category-btn.is-active:has(.material-icons.home)')) return;
+    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+  }, true);
 
   // Back is hidden on Home and shown everywhere else (only written when it changes). Run straight
   // from hashchange/popstate as well as each reconcile, so it never waits on a pass that may not come.
@@ -3548,7 +3558,21 @@
   function endVideo() { return cnLive('.videoPlayerContainer video') || document.querySelector('.videoPlayerContainer video'); }
   function endUpNext() {
     const dialog = cnLive('.upNextDialog');
-    return dialog && !dialog.classList.contains('hide') && dialog.closest('#videoOsdPage') ? dialog : null;
+    // upNextDialog-hidden: on its way out (Start Now or Hide pressed, or the next episode is starting)
+    if (!dialog || dialog.classList.contains('hide') || dialog.classList.contains('upNextDialog-hidden')) return null;
+    return dialog.closest('#videoOsdPage') ? dialog : null;
+  }
+  // Presses a button on Jellyfin's Up Next card that closes it. Jellyfin only carries on (next episode, or letting the
+  // player controls show again) once the card's fade-out reports it has finished, so if that never comes, say so.
+  function endPressUpNext(selector) {
+    const dialog = endUpNext();
+    const button = dialog && dialog.querySelector(selector);
+    if (!button) return false;
+    button.click();
+    setTimeout(() => {
+      if (dialog.classList.contains('upNextDialog-hidden') && !dialog.classList.contains('hide')) dialog.dispatchEvent(new Event('transitionend'));
+    }, 700);
+    return true;
   }
 
   // The small credits video: back to the credits full screen (the screen won't come back for this playback)
@@ -3556,6 +3580,8 @@
     if (!endState) return;
     endDismissed.add(endState.id);
     endTeardown();
+    // Jellyfin keeps its player controls away for as long as its (here invisible) Up Next card is open
+    endPressUpNext('.btnHide');
   }
   // × / Esc / Back: done watching, so leave the player altogether (Jellyfin stops playback when its video page
   // closes), as Apple TV does
@@ -3592,9 +3618,8 @@
       play.innerHTML = icon('play');
       play.append(el('span', '', 'Play Next Episode'));
       play.addEventListener('click', () => {
-        const dialog = endUpNext();
-        const start = dialog && dialog.querySelector('.btnStartNow');
-        if (start) start.click();
+        // stay up until the next episode starts loading (see loadstart below), rather than flash the credits
+        if (endPressUpNext('.btnStartNow') && endState) endState.holdUntil = Date.now() + 5000;
       });
       return play;
     }
@@ -3688,19 +3713,34 @@
     }
   }
 
+  // Play Next Episode fills over the time the episode has left: one continuous animation kept in step with the video
+  // (paused, sped up or skipped), instead of a jump each time Jellyfin's countdown text changes.
+  function endFill(state, video) {
+    const play = state.shell.querySelector('.cn-end-play');
+    if (!play || !video || !play.animate) return;
+    const length = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : (state.data.item.RunTimeTicks || 0) / 1e7;
+    const left = (length - video.currentTime) * 1000;
+    if (!length || left < 0) return;
+    if (!state.fill || left > state.total + 1000) {
+      if (state.fill) state.fill.cancel();
+      state.total = Math.max(1, left);
+      state.fill = play.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], { pseudoElement: '::before', duration: state.total, easing: 'linear', fill: 'both' });
+    }
+    const at = state.total - left;
+    if (Math.abs((Number(state.fill.currentTime) || 0) - at) > 1000) state.fill.currentTime = at;
+    if (video.playbackRate > 0 && state.fill.playbackRate !== video.playbackRate) state.fill.playbackRate = video.playbackRate;
+    if (video.paused) { if (state.fill.playState === 'running') state.fill.pause(); }
+    else if (state.fill.playState === 'paused') state.fill.play();
+  }
+
   function endTick() {
     const state = endState;
     if (!state) return;
     const video = endVideo();
     if (state.data.kind === 'episode') {
       const dialog = endUpNext();
-      const text = dialog && dialog.querySelector('.upNextDialog-countdownText');
-      const secs = text ? Number((text.textContent.match(/\d+/) || [])[0]) : NaN;
-      if (Number.isFinite(secs)) {
-        state.total = Math.max(state.total, secs);
-        const play = state.shell.querySelector('.cn-end-play');
-        if (play && state.total) play.style.setProperty('--cn-end-p', String(Math.min(1, 1 - secs / state.total)));
-      }
+      // no countdown text: the account has "play next episode automatically" off, so nothing to fill towards
+      if (state.fill || (dialog && dialog.querySelector('.upNextDialog-countdownText'))) endFill(state, video);
     }
     const left = state.shell.querySelector('.cn-end-pip-left');
     if (left && video) {
@@ -3717,6 +3757,7 @@
     if (!/^#!?\/video/.test(location.hash)) endDismissed.clear();
     if (!/^#!?\/video/.test(location.hash) || !id || endDismissed.has(id)) { endTeardown(); return; }
     if (endState && endState.id !== id) endTeardown();
+    if (endState && endState.holdUntil > Date.now()) { endTick(); return; } // Play Next pressed, episode on its way
     const client = window.ApiClient;
     if (!client || endBusy) { endTick(); return; }
     endBusy = true;
@@ -3726,6 +3767,7 @@
       let want = null;
       if (dialog) {
         want = await endEpisodeData(client, id);
+        if (!endUpNext()) want = null; // closed while that loaded
       } else if (video) {
         const film = await endFilmData(client, id); // null (cached) for anything that isn't a film
         if (film && video.currentTime >= film.from && video.currentTime < film.length - 1) want = film;
@@ -3741,6 +3783,11 @@
   setInterval(() => {
     if (/^#!?\/video/.test(location.hash) || endState) syncEndScreen();
   }, 500);
+  ['play', 'pause', 'seeked', 'ratechange'].forEach((type) => document.addEventListener(type, () => { if (endState) endTick(); }, true));
+  // Another video is loading (the next episode, pressed or by itself): straight back to full screen
+  document.addEventListener('loadstart', (event) => {
+    if (endState && event.target.closest && event.target.closest('.videoPlayerContainer')) endTeardown();
+  }, true);
   // closing it holds for one playback: leaving the player forgets it (the 500 ms check only runs in the player)
   window.addEventListener('hashchange', () => { if (!/^#!?\/video/.test(location.hash)) endDismissed.clear(); });
 
@@ -6194,6 +6241,11 @@
     return card;
   }
 
+  // Rows opened with "Show all" ({ 'Films': true }), remembered on this device
+  function wlOpenRows() {
+    try { return JSON.parse(localStorage.getItem('cn-wl-open') || '{}') || {}; } catch (error) { return {}; }
+  }
+
   function wlRow(title, hint, cards, controls) {
     const section = el('section', 'cn-wlp-row');
     const head = el('div', 'cn-wlp-row-head');
@@ -6210,11 +6262,27 @@
     next.innerHTML = WL_ARROW;
     next.setAttribute('aria-label', 'Scroll ' + title + ' forward');
     nav.append(prev, next);
+    const all = el('button', 'cn-wlp-chip cn-wlp-all');
+    all.type = 'button';
+    const end = el('div', 'cn-wlp-row-end');
+    end.append(all, nav);
     head.prepend(h);
-    head.append(nav);
+    head.append(end);
     const track = el('div', 'cn-wlp-track');
     track.append(...cards);
+    // "Show all" lays the row out as a grid, so the whole list is visible without the arrows
+    let open = !!wlOpenRows()[title];
+    const paintOpen = () => {
+      section.classList.toggle('is-open', open);
+      all.textContent = open ? 'Show less' : 'Show all';
+      all.setAttribute('aria-expanded', String(open));
+      all.setAttribute('aria-label', all.textContent + ': ' + title);
+    };
     const sync = () => {
+      // No button when everything already fits on one line
+      const first = track.firstElementChild;
+      const last = track.lastElementChild;
+      all.hidden = open ? !first || first.offsetTop === last.offsetTop : track.scrollWidth <= track.clientWidth + 2;
       prev.disabled = track.scrollLeft <= 2;
       next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
     };
@@ -6222,7 +6290,18 @@
     prev.addEventListener('click', () => track.scrollBy({ left: -track.clientWidth * 0.85, behavior: smooth ? 'smooth' : 'auto' }));
     next.addEventListener('click', () => track.scrollBy({ left: track.clientWidth * 0.85, behavior: smooth ? 'smooth' : 'auto' }));
     track.addEventListener('scroll', sync, { passive: true });
+    all.addEventListener('click', () => {
+      open = !open;
+      const rows = wlOpenRows();
+      if (open) rows[title] = true; else delete rows[title];
+      try { localStorage.setItem('cn-wl-open', JSON.stringify(rows)); } catch (error) { /* private mode */ }
+      paintOpen();
+      track.scrollLeft = 0;
+      sync();
+    });
+    paintOpen();
     requestAnimationFrame(sync);
+    if (window.ResizeObserver) new ResizeObserver(sync).observe(track);
     section.append(head, track);
     section.syncArrows = sync;
     section.track = track;
@@ -7420,7 +7499,7 @@
         current.after(next);
         homeBd = next;
         requestAnimationFrame(() => requestAnimationFrame(() => next.classList.add('is-on')));
-        setTimeout(() => current.remove(), 900);
+        setTimeout(() => current.remove(), 1250); // after the 1.1s fade in the CSS
       };
       preload.onerror = () => { if (current.dataset.next === src) delete current.dataset.next; };
       preload.src = src;
@@ -7429,6 +7508,7 @@
     }
   }
   setInterval(syncHomeBackdrop, 1000);
+  document.addEventListener('cn-slide-change', syncHomeBackdrop);
 
   /* ---- Player: Previous / Up Next for episodes even when Jellyfin built no play queue ---- */
   // Jellyfin only shows its previous/next track buttons when it queued more episodes, which depends on how

@@ -3,6 +3,24 @@
 What changed in each release of Crimson Noir. Newest first. Install or update from Jellyfin's plugin
 catalog (Dashboard > Plugins > Catalog).
 
+## 1.0.3.7 (16 December 2026)
+### Fixes
+- **Play Next Episode works on the end screen, and the next episode fills the screen:** the button did nothing, and the next
+  episode started in the small corner window with the end screen still over it.
+- **Player controls show again after going back to the credits:** choosing the small video left the controls hidden when you
+  moved the mouse, until you paused. Films and episodes alike.
+- **Play Next Episode fills smoothly** and in step with the video, instead of jumping once a second. It holds while paused.
+- **Slideshow changes cleanly:** the old picture no longer shows through the bottom of the new one and then disappears
+  with a jump, and the blurred backdrop behind the rows now changes together with the slide instead of up to a second later.
+- **Clicking Home repeatedly no longer stretches the page:** with KefinTweaks 0.5.3, each click pushed the rows further down.
+- **Home takes you back to the top:** clicking Home while you're already on the Home page and scrolled down now scrolls back up.
+  Before, nothing happened.
+
+### Watchlist
+- **Show all:** each row on the Watchlist page (Episodes to watch, Films, Box sets, Up to date) has a "Show all" button
+  that lays the whole row out as a grid, so you can see everything without the arrows. "Show less" goes back to the
+  single row. Each row remembers your choice on that device, and the button is hidden when a row already fits.
+
 ## 1.0.3.6 (8 December 2026)
 ### Fixes
 - **One dot between details on film and show pages:** the rating, year, runtime and genre rows showed two dots
